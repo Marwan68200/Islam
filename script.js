@@ -172,3 +172,8 @@ document.addEventListener('keydown', function(event) {
 console.log('✅ Script chargé avec succès!');
 console.log('🎵 API audio configurée : EveryAyah.com (Abdul Basit)');
 console.log('📖 Nombre de sourates disponibles:', Object.keys(mediaLinks).length);
+
+// Export pour les tests (Node/CommonJS). Sans effet dans le navigateur.
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { mediaLinks, openMedia, closeMedia };
+}
