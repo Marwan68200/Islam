@@ -131,21 +131,40 @@ function openMedia(mediaId) {
     // Format: https://server8.mp3quran.net/afs/[numéro de sourate avec 3 chiffres].mp3
     const audioUrl = `https://server8.mp3quran.net/afs/${String(media.number).padStart(3, '0')}.mp3`;
 
-    content.innerHTML = `
-        <h3 style="color: #1b4332; margin-bottom: 15px;">
-            🎧 Sourate ${media.number} - ${media.name}
-        </h3>
-        <p style="color: #2d6a4f; margin-bottom: 10px;">
-            <strong>Récitateur :</strong> Sheikh Abdul Basit Abdul Samad
-        </p>
-        <audio controls autoplay style="width: 100%;">
-            <source src="${audioUrl}" type="audio/mpeg">
-            Votre navigateur ne supporte pas l'élément audio.
-        </audio>
-        <p style="margin-top: 10px; font-size: 0.9em; color: #666;">
-            💡 Astuce : Vous pouvez contrôler la lecture, ajuster le volume et télécharger l'audio.
-        </p>
-    `;
+    // Construction du contenu via l'API DOM (textContent) plutôt que par
+    // interpolation de chaînes dans innerHTML, afin d'éviter toute injection.
+    content.replaceChildren();
+
+    const title = document.createElement('h3');
+    title.style.color = '#1b4332';
+    title.style.marginBottom = '15px';
+    title.textContent = `🎧 Sourate ${media.number} - ${media.name}`;
+
+    const reciter = document.createElement('p');
+    reciter.style.color = '#2d6a4f';
+    reciter.style.marginBottom = '10px';
+    const reciterLabel = document.createElement('strong');
+    reciterLabel.textContent = 'Récitateur :';
+    reciter.appendChild(reciterLabel);
+    reciter.appendChild(document.createTextNode(' Sheikh Abdul Basit Abdul Samad'));
+
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.autoplay = true;
+    audio.style.width = '100%';
+    const source = document.createElement('source');
+    source.src = audioUrl;
+    source.type = 'audio/mpeg';
+    audio.appendChild(source);
+    audio.appendChild(document.createTextNode("Votre navigateur ne supporte pas l'élément audio."));
+
+    const hint = document.createElement('p');
+    hint.style.marginTop = '10px';
+    hint.style.fontSize = '0.9em';
+    hint.style.color = '#666';
+    hint.textContent = '💡 Astuce : Vous pouvez contrôler la lecture, ajuster le volume et télécharger l\'audio.';
+
+    content.append(title, reciter, audio, hint);
 
     player.classList.add('active');
     setTimeout(() => {
@@ -158,7 +177,7 @@ function closeMedia() {
     player.classList.remove('active');
 
     const content = document.getElementById('mediaContent');
-    content.innerHTML = '';
+    content.replaceChildren();
 }
 
 // Fermer avec la touche Escape
