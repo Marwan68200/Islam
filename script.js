@@ -117,15 +117,44 @@ const mediaLinks = {
     sourate114: { number: 114, name: 'An-Nas' }
 };
 
+function getRequiredElement(id) {
+    const element = document.getElementById(id);
+
+    if (!element) {
+        throw new Error(`Élément requis introuvable : #${id}`);
+    }
+
+    return element;
+}
+
+function clearMediaStatus() {
+    const status = getRequiredElement('mediaStatus');
+    status.textContent = '';
+    status.classList.remove('error');
+    status.hidden = true;
+}
+
+function reportMediaError(message, error) {
+    const status = getRequiredElement('mediaStatus');
+    status.textContent = message;
+    status.classList.add('error');
+    status.hidden = false;
+    console.error(message, error);
+}
+
 function openMedia(mediaId) {
-    const player = document.getElementById('mediaPlayer');
-    const content = document.getElementById('mediaContent');
+    const player = getRequiredElement('mediaPlayer');
+    const content = getRequiredElement('mediaContent');
     const media = mediaLinks[mediaId];
 
     if (!media) {
-        alert('Sourate non trouvée.');
-        return;
+        const error = new RangeError(`Sourate inconnue : ${mediaId}`);
+        player.classList.add('active');
+        reportMediaError('Cette sourate est introuvable. Veuillez réessayer.', error);
+        throw error;
     }
+
+    clearMediaStatus();
 
     // URL de l'API avec Abdul Basit (récitateur reconnu)
     // Format: https://server8.mp3quran.net/afs/[numéro de sourate avec 3 chiffres].mp3
@@ -147,18 +176,56 @@ function openMedia(mediaId) {
         </p>
     `;
 
+    const audio = content.querySelector('audio');
+
+    if (!audio) {
+        throw new Error('Le lecteur audio n’a pas pu être créé.');
+    }
+
+    audio.addEventListener('error', function() {
+        const error = new Error(
+            `Échec du chargement audio pour la sourate ${media.number} (code ${audio.error?.code ?? 'inconnu'}).`
+        );
+        reportMediaError(
+            'Impossible de charger l’audio. Vérifiez votre connexion puis réessayez.',
+            error
+        );
+    }, { once: true });
+
+    audio.addEventListener('canplay', clearMediaStatus, { once: true });
+
     player.classList.add('active');
+
+    const playback = audio.play();
+
+    if (playback) {
+        playback.catch(function(error) {
+            reportMediaError(
+                'La lecture automatique a été bloquée. Utilisez le bouton de lecture.',
+                error
+            );
+        });
+    }
+
     setTimeout(() => {
-        player.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (player.classList.contains('active')) {
+            player.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
     }, 100);
 }
 
 function closeMedia() {
-    const player = document.getElementById('mediaPlayer');
-    player.classList.remove('active');
+    const player = getRequiredElement('mediaPlayer');
+    const content = getRequiredElement('mediaContent');
+    const audio = content.querySelector('audio');
 
-    const content = document.getElementById('mediaContent');
+    if (audio) {
+        audio.pause();
+    }
+
+    player.classList.remove('active');
     content.innerHTML = '';
+    clearMediaStatus();
 }
 
 // Fermer avec la touche Escape
